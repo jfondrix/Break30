@@ -2,19 +2,13 @@
   "breakIntervalMinutes": 30,
   "breakLengthMinutes": 3,
   "idleSecondsBeforeFullscreen": 10,
-  "watchForIdleSeconds": 60,
   "startRemindersAt": "06:00",
   "stopRemindersAt": "18:30",
-  "notificationMessages": [
-    "Stand up now.",
-    "Time to move.",
-    "Walk around.",
-    "Stretch your legs.",
-    "Take a short break."
-  ],
-  "breakScreenMessages": [
-    "Increase energy by movement",
-    "Activate your brain by movement",
-    "Sedentary life drains\n.... Move ...."
+  "soundOn": true,
+  "movements": [
+    ["Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back"],
+    ["Stretch your chest against a wall", "Reach for the ceiling", "Hang from a bar, or reach up high"],
+    ["Walk laps around the room", "Drink some water standing up", "March on the spot"],
+    ["10 slow calf raises, then look far away", "5 slow squats, then look out of a window"]
   ]
 }
