@@ -37,8 +37,8 @@ class Program
         public string[][] movements { get; set; } =
         {
             new[] { "Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back" },
-            new[] { "Stretch your chest in a doorway", "Reach for the ceiling", "Hang from a bar, or reach up high" },
-            new[] { "Walk to another room", "Refill your water", "Step outside" },
+            new[] { "Stretch your chest against a wall", "Reach for the ceiling", "Hang from a bar, or reach up high" },
+            new[] { "Walk laps around the room", "Drink some water standing up", "March on the spot" },
             new[] { "10 slow calf raises, then look far away", "5 slow squats, then look out of a window" },
         };
     }
