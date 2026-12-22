@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Drawing;
@@ -17,32 +19,27 @@ class Program
     private static Settings settings = new Settings();
     private static Random random = new Random();
 
-    private static int breakSessionId = 0;
+    private static Garden garden;
+    private static int breakShowing = 0;
 
     class Settings
     {
         public int breakLengthMinutes { get; set; } = 3;
         public int idleSecondsBeforeFullscreen { get; set; } = 10;
-        public int watchForIdleSeconds { get; set; } = 60;
+        public bool soundOn { get; set; } = true;
         // Local time (HH:mm) after which no automatic break reminders are shown.
         // Set to "" or null to keep reminding all day.
         public string stopRemindersAt { get; set; } = "18:30";
         // Local time (HH:mm) from which automatic break reminders start again each day.
         // Set to "" or null to start from midnight.
         public string startRemindersAt { get; set; } = "06:00";
-        public string[] notificationMessages { get; set; } =
+        // One movement is shown per break. Breaks go through the groups in order.
+        public string[][] movements { get; set; } =
         {
-            "Stand up now.",
-            "Time to move.",
-            "Walk around.",
-            "Stretch your legs.",
-            "Take a short break."
-        };
-        public string[] breakScreenMessages { get; set; } =
-        {
-            "Increase energy by movement",
-            "Activate your brain by movement",
-            "Sedentary life drains\n.... Move ....",
+            new[] { "Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back" },
+            new[] { "Stretch your chest in a doorway", "Reach for the ceiling", "Hang from a bar, or reach up high" },
+            new[] { "Walk to another room", "Refill your water", "Step outside" },
+            new[] { "10 slow calf raises, then look far away", "5 slow squats, then look out of a window" },
         };
     }
 
@@ -63,6 +60,7 @@ class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         LoadSettings();
+        garden = Garden.Load();
         CreateTrayIcon();
 
         Task.Run(ReminderLoop);
@@ -96,48 +94,75 @@ class Program
             if (!_running)
                 break;
 
-            await StartBreak();
+            StartBreak();
         }
     }
 
 
-static async Task StartBreak()
-{
-    int mySession = ++breakSessionId;
-
-    if (DateTime.Now < pauseUntil)
-        return;
-
-    string message = settings.notificationMessages[random.Next(settings.notificationMessages.Length)];
-    ShowNotification(message);
-
-    DateTime deadline = DateTime.Now.AddSeconds(settings.watchForIdleSeconds);
-
-    while (DateTime.Now < deadline)
+    static void StartBreak()
     {
-        if (!_running)
-            return;
-
-        if (mySession != breakSessionId)
-            return;
-
         if (DateTime.Now < pauseUntil)
             return;
 
-        if (GetIdleTime() >= TimeSpan.FromSeconds(settings.idleSecondsBeforeFullscreen))
-        {
-            string breakScreenMessage = settings.breakScreenMessages[random.Next(settings.breakScreenMessages.Length)];
-            ShowFullscreenBreakTimer(TimeSpan.FromMinutes(settings.breakLengthMinutes), breakScreenMessage);
+        // The tray menu and the reminder loop run on different threads, so only let one break show.
+        if (Interlocked.Exchange(ref breakShowing, 1) == 1)
             return;
+
+        try
+        {
+            string movement = NextMovement();
+            int scene = garden.nextScene;
+            garden.nextScene = (scene + 1) % 1000;
+            garden.lastSound = BreakSounds.PickOpener(random, garden.lastSound);
+            garden.Save();
+
+            if (settings.soundOn)
+                BreakSounds.PlayOpener(garden.lastSound);
+
+            using var form = new BreakForm(
+                garden,
+                random.Next(),
+                scene,
+                movement,
+                TimeSpan.FromMinutes(settings.breakLengthMinutes),
+                settings.idleSecondsBeforeFullscreen,
+                settings.soundOn,
+                GetIdleTime);
+            form.ShowDialog();
+
+            if (!form.Completed)
+            {
+                if (_running)
+                    garden.AddSkip();
+                return;
+            }
+
+            // Coming back exactly on the hour or half hour shouldn't start the next break straight away.
+            lastTriggered = CurrentSlot(DateTime.Now);
         }
-
-        await Task.Delay(1000);
+        finally
+        {
+            Interlocked.Exchange(ref breakShowing, 0);
+        }
     }
-}
 
+    static string NextMovement()
+    {
+        string[][] groups = (settings.movements ?? new string[0][])
+            .Where(g => g != null && g.Length > 0)
+            .ToArray();
 
+        if (groups.Length == 0)
+            return "Stand up and move";
 
- 
+        string[] group = groups[garden.nextMovement % groups.Length];
+        garden.nextMovement = (garden.nextMovement + 1) % groups.Length;
+        return group[random.Next(group.Length)];
+    }
+
+    static DateTime CurrentSlot(DateTime now) =>
+        new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+
     static TimeSpan GetIdleTime()
     {
         LASTINPUTINFO info = new LASTINPUTINFO();
@@ -160,7 +185,7 @@ static async Task StartBreak()
 
             bool isReminderTime = now.Minute == 0 || now.Minute == 30;
 
-            var slot = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+            var slot = CurrentSlot(now);
 
             if (isReminderTime && lastTriggered != slot)
             {
@@ -310,6 +335,14 @@ static async Task StartBreak()
             saved);
     }
 
+    static void SetSoundOn(bool value)
+    {
+        settings.soundOn = value;
+        bool saved = SaveSetting("soundOn", value);
+
+        ShowSettingNotification(value ? "Break sounds are on." : "Break sounds are off.", saved);
+    }
+
     static void ShowSettingNotification(string message, bool saved)
     {
         if (!saved)
@@ -318,7 +351,7 @@ static async Task StartBreak()
         ShowNotification(message);
     }
 
-    static bool SaveSetting(string key, string value)
+    static bool SaveSetting(string key, JsonNode value)
     {
         try
         {
@@ -337,88 +370,6 @@ static async Task StartBreak()
         {
             return false;
         }
-    }
-
-    static void ShowFullscreenBreakTimer(TimeSpan duration, string message)
-    {
-        Form form = new Form();
-        Label label = new Label();
-        Label instruction = new Label();
-        Label messageLabel = new Label();
-
-        form.FormBorderStyle = FormBorderStyle.None;
-        form.WindowState = FormWindowState.Maximized;
-        form.BackColor = Color.Black;
-        form.TopMost = true;
-        form.ShowInTaskbar = false;
-        form.KeyPreview = true;
-
-        messageLabel.ForeColor = Color.MediumSpringGreen;
-        messageLabel.BackColor = Color.Black;
-        messageLabel.Font = new Font("Segoe UI", 32, FontStyle.Bold);
-        messageLabel.Dock = DockStyle.Top;
-        messageLabel.Height = 220;
-        messageLabel.TextAlign = ContentAlignment.MiddleCenter;
-        messageLabel.Text = message;
-
-        label.ForeColor = Color.White;
-        label.BackColor = Color.Black;
-        label.Font = new Font("Segoe UI", 96, FontStyle.Bold);
-        label.Dock = DockStyle.Fill;
-        label.TextAlign = ContentAlignment.MiddleCenter;
-
-        instruction.ForeColor = Color.Gray;
-        instruction.BackColor = Color.Black;
-        instruction.Font = new Font("Segoe UI", 18, FontStyle.Regular);
-        instruction.Dock = DockStyle.Bottom;
-        instruction.Height = 80;
-        instruction.TextAlign = ContentAlignment.MiddleCenter;
-        instruction.Text = "Move mouse or press Esc to return";
-
-        form.Controls.Add(label);
-        form.Controls.Add(messageLabel);
-        form.Controls.Add(instruction);
-
-        DateTime endTime = DateTime.Now.Add(duration);
-        Point startMousePosition = Cursor.Position;
-
-        System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-        timer.Interval = 250;
-
-        timer.Tick += (sender, e) =>
-        {
-            if (Math.Abs(Cursor.Position.X - startMousePosition.X) > 8 ||
-                Math.Abs(Cursor.Position.Y - startMousePosition.Y) > 8)
-            {
-                timer.Stop();
-                form.Close();
-                return;
-            }
-
-            TimeSpan remaining = endTime - DateTime.Now;
-
-            if (remaining <= TimeSpan.Zero)
-            {
-                timer.Stop();
-                form.Close();
-                return;
-            }
-
-            label.Text = remaining.ToString(@"mm\:ss");
-        };
-
-        form.KeyDown += (sender, e) =>
-        {
-            if (e.KeyCode == Keys.Escape)
-            {
-                timer.Stop();
-                form.Close();
-            }
-        };
-
-        label.Text = duration.ToString(@"mm\:ss");
-        timer.Start();
-        form.ShowDialog();
     }
 
     static void ShowNotification(string message)
@@ -442,7 +393,7 @@ static async Task StartBreak()
         var startBreakItem = new ToolStripMenuItem(
             "Start Break Now",
             null,
-            async (sender, e) => await StartBreak());
+            (sender, e) => StartBreak());
 
         var pause1HourItem = new ToolStripMenuItem(
             "Pause 1 Hour",
@@ -450,7 +401,6 @@ static async Task StartBreak()
             (sender, e) =>
             {
                 pauseUntil = DateTime.Now.AddHours(1);
-                breakSessionId++;
                 ShowNotification("Paused for 1 hour.");
 
             });
@@ -461,7 +411,6 @@ static async Task StartBreak()
             (sender, e) =>
             {
                 pauseUntil = DateTime.Now.AddHours(2);
-                breakSessionId++;
                 ShowNotification("Paused for 2 hours.");
             });
 
@@ -489,6 +438,13 @@ static async Task StartBreak()
             new TimeSpan(18, 30, 0),
             () => settings.stopRemindersAt,
             SetStopRemindersAt));
+        var soundItem = new ToolStripMenuItem("Break Sounds") { Checked = settings.soundOn };
+        soundItem.Click += (sender, e) =>
+        {
+            SetSoundOn(!settings.soundOn);
+            soundItem.Checked = settings.soundOn;
+        };
+        contextMenu.Items.Add(soundItem);
         contextMenu.Items.Add(new ToolStripSeparator());
         contextMenu.Items.Add(exitItem);
 

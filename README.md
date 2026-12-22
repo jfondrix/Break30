@@ -3,6 +3,15 @@ Reminds to take a break for 3 minutes every 30 minutes.
 
 Comes as tray icon, you can right click to exit.
 
+Each break opens a full-screen card with a sound and one small movement. Leave the computer and
+the break starts by itself after 10 seconds without mouse or keyboard. A plant then grows while
+you're away and flowers at the end. Moving the mouse or pressing Esc during the break ends it and
+loses the plant. A **Skip** button appears on the card after 2 seconds.
+
+Finished plants are kept in `%LOCALAPPDATA%\Break30\garden.json`, so updates don't remove them.
+Turn sounds on or off with **Break Sounds** in the tray menu, and edit `movements` in
+`settings.json` to change the suggestions.
+
 
 Reminders only run during working hours: from 06:00 to 18:30 local time by default.
 To change either time, right-click the tray icon and pick **Start Reminders At** or
