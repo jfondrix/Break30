@@ -8,6 +8,11 @@ the break starts by itself after 10 seconds without mouse or keyboard. A plant t
 you're away and flowers at the end. Moving the mouse or pressing Esc during the break ends it and
 loses the plant. A **Skip** button appears on the card after 2 seconds.
 
+After 3 minutes the finished plant shows for 5 seconds and the window closes. Turn on
+**Lock PC After Break** in the tray menu to have Windows lock at that point as well. It doesn't lock
+if you skip, come back early or move the mouse while the plant is showing. No breaks start while the
+PC is locked.
+
 Finished plants are kept in `%LOCALAPPDATA%\Break30\garden.json`, so updates don't remove them.
 Turn sounds on or off with **Break Sounds** in the tray menu, and edit `movements` in
 `settings.json` to change the suggestions.
