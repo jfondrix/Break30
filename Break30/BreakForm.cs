@@ -105,6 +105,7 @@ class BreakForm : Form
             cover.Show(this);
         }
 
+        WindowOrder.KeepOnTop(this);
         Activate();
         phaseStart = DateTime.Now;
         timer.Start();
@@ -114,6 +115,10 @@ class BreakForm : Form
     {
         TimeSpan elapsed = DateTime.Now - phaseStart;
         Invalidate();
+
+        WindowOrder.KeepOnTop(this);
+        foreach (Form cover in otherScreens)
+            WindowOrder.KeepOnTop(cover);
 
         switch (phase)
         {
