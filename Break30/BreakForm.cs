@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 // One break: a card with a movement, a plant that grows while the user is away, then the plant they earned.
 class BreakForm : Form
 {
     private const int SkipDelaySeconds = 2;
-    private const int ReturnSeconds = 4;
+    private const int RewardSeconds = 5;
     private const int MouseTolerance = 8;
 
     private enum Phase { Card, Away, Reward }
@@ -40,12 +41,15 @@ class BreakForm : Form
 
     private Phase phase = Phase.Card;
     private DateTime phaseStart;
-    private DateTime? returnedAt;
+    private bool returned;
     private Point restingMouse;
     private Bitmap backdrop;
     private bool cursorHidden;
 
     public bool Completed => phase == Phase.Reward;
+
+    // True when the break ran out and nobody touched the PC while the plant was showing.
+    public bool EndedUnattended { get; private set; }
 
     public BreakForm(Garden garden, int seed, int scene, string movement, TimeSpan breakLength, int idleSeconds, bool soundOn, Func<TimeSpan> getIdleTime)
     {
@@ -139,12 +143,14 @@ class BreakForm : Form
                 break;
 
             case Phase.Reward:
-                if (returnedAt == null && MouseMoved())
-                    returnedAt = DateTime.Now;
+                if (MouseMoved())
+                    returned = true;
 
-                // Coming back shouldn't make the plant vanish before it has been seen.
-                if (returnedAt != null && DateTime.Now - returnedAt.Value >= TimeSpan.FromSeconds(ReturnSeconds))
+                if (elapsed.TotalSeconds >= RewardSeconds)
+                {
+                    EndedUnattended = !returned;
                     Close();
+                }
                 break;
         }
     }
@@ -171,15 +177,22 @@ class BreakForm : Form
     {
         phase = next;
         phaseStart = DateTime.Now;
-        restingMouse = Cursor.Position;
+        GetCursorPos(out restingMouse);
         backdrop?.Dispose();
         backdrop = null;
         Invalidate();
     }
 
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out Point position);
+
+    // Windows doesn't give out the mouse position while the PC is locked. That must not look like a
+    // movement, or locking the PC yourself during a break would end the break.
     private bool MouseMoved() =>
-        Math.Abs(Cursor.Position.X - restingMouse.X) > MouseTolerance ||
-        Math.Abs(Cursor.Position.Y - restingMouse.Y) > MouseTolerance;
+        !WorkstationLock.IsLocked &&
+        GetCursorPos(out Point mouse) &&
+        (Math.Abs(mouse.X - restingMouse.X) > MouseTolerance ||
+         Math.Abs(mouse.Y - restingMouse.Y) > MouseTolerance);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -190,9 +203,9 @@ class BreakForm : Form
             if (phase != Phase.Card || skipButton.Visible)
                 Close();
         }
-        else if (phase == Phase.Reward && returnedAt == null)
+        else if (phase == Phase.Reward)
         {
-            returnedAt = DateTime.Now;
+            returned = true;
         }
     }
 

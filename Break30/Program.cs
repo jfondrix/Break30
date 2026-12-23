@@ -27,6 +27,8 @@ class Program
         public int breakLengthMinutes { get; set; } = 3;
         public int idleSecondsBeforeFullscreen { get; set; } = 10;
         public bool soundOn { get; set; } = true;
+        // Locks Windows after a finished break, so coming back means signing in.
+        public bool lockAfterBreak { get; set; } = false;
         // Local time (HH:mm) after which no automatic break reminders are shown.
         // Set to "" or null to keep reminding all day.
         public string stopRemindersAt { get; set; } = "18:30";
@@ -62,6 +64,7 @@ class Program
         LoadSettings();
         garden = Garden.Load();
         CreateTrayIcon();
+        WorkstationLock.Watch();
 
         Task.Run(ReminderLoop);
 
@@ -139,6 +142,9 @@ class Program
 
             // Coming back exactly on the hour or half hour shouldn't start the next break straight away.
             lastTriggered = CurrentSlot(DateTime.Now);
+
+            if (settings.lockAfterBreak && form.EndedUnattended)
+                WorkstationLock.Lock();
         }
         finally
         {
@@ -191,7 +197,7 @@ class Program
             {
                 lastTriggered = slot;
 
-                if (IsWithinReminderHours(now))
+                if (IsWithinReminderHours(now) && !WorkstationLock.IsLocked)
                     return;
             }
 
@@ -343,6 +349,15 @@ class Program
         ShowSettingNotification(value ? "Break sounds are on." : "Break sounds are off.", saved);
     }
 
+    static void SetLockAfterBreak(bool value)
+    {
+        settings.lockAfterBreak = value;
+        bool saved = SaveSetting("lockAfterBreak", value);
+
+        ShowSettingNotification(
+            value ? "The PC will lock after each finished break." : "The PC won't lock after a break.", saved);
+    }
+
     static void ShowSettingNotification(string message, bool saved)
     {
         if (!saved)
@@ -445,6 +460,14 @@ class Program
             soundItem.Checked = settings.soundOn;
         };
         contextMenu.Items.Add(soundItem);
+
+        var lockItem = new ToolStripMenuItem("Lock PC After Break") { Checked = settings.lockAfterBreak };
+        lockItem.Click += (sender, e) =>
+        {
+            SetLockAfterBreak(!settings.lockAfterBreak);
+            lockItem.Checked = settings.lockAfterBreak;
+        };
+        contextMenu.Items.Add(lockItem);
         contextMenu.Items.Add(new ToolStripSeparator());
         contextMenu.Items.Add(exitItem);
 

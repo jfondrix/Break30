@@ -5,6 +5,7 @@
   "startRemindersAt": "06:00",
   "stopRemindersAt": "18:30",
   "soundOn": true,
+  "lockAfterBreak": false,
   "movements": [
     ["Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back"],
     ["Stretch your chest against a wall", "Reach for the ceiling", "Hang from a bar, or reach up high"],
