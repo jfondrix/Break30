@@ -1,5 +1,5 @@
 #define MyAppName "Break30"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Visiko Srlu"
 #define MyAppURL "https://github.com/jfondrix/Break30"
 #define MyAppExeName "Break30.exe"
@@ -19,8 +19,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-OutputDir=C:\Apps\Break30-installer
-OutputBaseFilename=Break30Setup-v0.2.0
+OutputDir=installer
+OutputBaseFilename=Break30Setup-v{#MyAppVersion}
 SolidCompression=yes
 WizardStyle=modern
 
@@ -32,7 +32,10 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Name: "startup"; Description: "Start Break30 when Windows starts"; GroupDescription: "Startup:"; Flags: checkedonce
 
 [Files]
-Source: "C:\Apps\Break30\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Fill the publish folder first, see "Build the installer" in README.md.
+Source: "publish\*"; DestDir: "{app}"; Excludes: "settings.json,*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Only for new installs, so an update keeps the user's own settings.
+Source: "publish\settings.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\Break30"; Filename: "{app}\{#MyAppExeName}"
