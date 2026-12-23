@@ -56,7 +56,8 @@ iscc break_setup.iss
 ```
 
 The setup file ends up in `installer`. For a new version, change `Version` in `Break30/Break30.csproj`
-and `MyAppVersion` in `break_setup.iss`.
+and `MyAppVersion` in `break_setup.iss`, and add its notes as `docs/releases/v<version>.md`. Pushing the
+tag `v<version>` then builds, tests and publishes the release on GitHub.
 
 ## License
 
