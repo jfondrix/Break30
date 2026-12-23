@@ -56,10 +56,11 @@ jobs:
           Set-Content "$app\settings.json" $changed -NoNewline
           Install
           if ((Get-Content "$app\settings.json" -Raw) -notmatch '"breakLengthMinutes": 7') { throw 'The update replaced the settings' }
-          Write-Host "Still running after the update: $(-not $run.HasExited)"
+          if (-not $run.HasExited) { throw 'The update left the old Break30 running' }
 
-          Get-Process Break30 -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep 2
+          # Uninstall while it is running too.
+          Start-Process "$app\Break30.exe"
+          Start-Sleep 5
           Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
           Start-Sleep 5
           if (Test-Path "$app\Break30.exe") { throw 'Uninstall left the app behind' }

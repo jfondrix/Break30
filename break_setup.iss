@@ -19,6 +19,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+; Setup closes Break30 itself, see [Code].
+CloseApplications=no
 OutputDir=installer
 OutputBaseFilename=Break30Setup-v{#MyAppVersion}
 SolidCompression=yes
@@ -44,3 +46,26 @@ Name: "{userstartup}\Break30"; Filename: "{app}\{#MyAppExeName}"; Tasks: startup
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch Break30"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Break30 only has a tray icon, so Windows can't close it the usual way. Left running, it would keep
+// its files in use and make an update or uninstall fail.
+procedure CloseBreak30;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(1000);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  CloseBreak30;
+  Result := '';
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  CloseBreak30;
+  Result := True;
+end;
