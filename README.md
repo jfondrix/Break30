@@ -1,13 +1,14 @@
 # Break30
 
 A break reminder for Windows that gets you away from the computer for 3 minutes every 30 minutes.
-Each break looks and sounds different, and finishing one grows a plant for your garden.
+Each break suggests a short exercise, or a light break if you prefer, and finishing one grows a plant
+for your garden.
 
-![A break card that says Walk laps around the room](docs/card.png)
+![A break card that suggests 2 rounds of 10 squats, with the buttons Light break and Skip](docs/card.png)
 
 | While you're away | When you finish |
 | --- | --- |
-| ![A sunflower halfway through growing](docs/growing.png) | ![A finished golden sunflower](docs/finished.png) |
+| ![A plant halfway through growing](docs/growing.png) | ![A finished golden sunflower](docs/finished.png) |
 
 ## Install
 
@@ -19,10 +20,14 @@ It needs 64-bit Windows 10 or 11 and nothing else. Installing a newer version ke
 
 ## How a break works
 
-1. On the hour and half hour, a full-screen card opens with a sound and one small movement to do.
-   A **Skip** button appears after 2 seconds.
+1. On the hour and half hour, a full-screen card opens with a sound and a short exercise. Breaks
+   take turns between legs, upper back, heart and lungs, chest and arms, hips, core, and calves and
+   balance. None of them needs equipment.
+   Not in the mood? **Light break** swaps it for something like looking out of the window. It grows a
+   plant just the same. That button and **Skip** appear after 2 seconds.
 2. Leave the computer. The break starts by itself after 10 seconds without mouse or keyboard, and a
-   plant grows while you're away. Moving the mouse during the break ends it, and that plant is lost.
+   plant grows while you're away. The exercise stays on the screen.
+   Moving the mouse during the break ends it, and that plant is lost.
 3. After 3 minutes a chime plays, the finished plant shows for 5 seconds and the window closes.
    The plant joins the garden along the bottom of the screen.
 
@@ -41,7 +46,9 @@ Right-click the tray icon:
   showing. No breaks start while the PC is locked.
 
 For the rest, edit `settings.json` next to `Break30.exe` and restart Break30. For example,
-`movements` holds the suggestions and `breakLengthMinutes` the length of a break.
+`exercises` and `lightBreaks` hold the suggestions and `breakLengthMinutes` the length of a break.
+Settings from before this version don't have those two lists and use the built-in ones, which you can copy from
+[settings.json](Break30/settings.json). The old `movements` list is no longer used.
 
 Your garden is stored in `%LOCALAPPDATA%\Break30\garden.json`.
 

@@ -26,13 +26,20 @@ static class BreakScene
 
     public static Color AccentColor(int scene) => Skies[scene % Skies.Length].Top;
 
-    public static void DrawCard(Graphics g, Size size, int scene, string movement, int skippedToday, IReadOnlyList<int> garden)
+    public static void DrawCard(Graphics g, Size size, int scene, string heading, Exercise activity, int skippedToday, IReadOnlyList<int> garden)
     {
         Prepare(g);
         DrawSky(g, size, scene);
         DrawGarden(g, size, garden, false);
 
-        Text(g, movement, size, 0.13f, FontStyle.Bold, Color.White, 0.12f, 0.46f);
+        Text(g, heading, size, 0.034f, FontStyle.Regular, Color.FromArgb(220, 255, 255, 255), 0.1f, 0.06f);
+
+        // The amount and the explanation take their room from the name, which fills it on a light break.
+        bool hasDetails = !string.IsNullOrWhiteSpace(activity.amount) || !string.IsNullOrWhiteSpace(activity.how);
+        Text(g, activity.name, size, 0.13f, FontStyle.Bold, Color.White, 0.16f, hasDetails ? 0.2f : 0.4f);
+        Text(g, activity.amount, size, 0.06f, FontStyle.Bold, Color.White, 0.36f, 0.09f);
+        Text(g, activity.how, size, 0.034f, FontStyle.Regular, Color.White, 0.45f, 0.11f);
+
         Text(g, "Leave the computer. The break starts by itself.", size, 0.032f, FontStyle.Regular,
             Color.FromArgb(220, 255, 255, 255), 0.58f, 0.07f);
 
@@ -41,13 +48,18 @@ static class BreakScene
                 Color.FromArgb(200, 255, 255, 255), 0.03f, 0.06f);
     }
 
-    public static void DrawAway(Graphics g, Size size, int scene, DateTime backAt, IReadOnlyList<int> garden)
+    public static void DrawAway(Graphics g, Size size, int scene, Exercise activity, DateTime backAt, IReadOnlyList<int> garden)
     {
         Prepare(g);
         DrawSky(g, size, scene);
         DrawGarden(g, size, garden, true);
         Text(g, "Back at " + backAt.ToString("HH:mm"), size, 0.032f, FontStyle.Regular,
-            Color.FromArgb(200, 255, 255, 255), 0.04f, 0.06f);
+            Color.FromArgb(200, 255, 255, 255), 0.03f, 0.05f);
+
+        // Large enough to read while standing back from the desk.
+        string reminder = string.IsNullOrWhiteSpace(activity.amount) ? activity.name : activity.name + ": " + activity.amount;
+        Text(g, reminder, size, 0.06f, FontStyle.Bold, Color.White, 0.08f, 0.09f);
+        Text(g, activity.how, size, 0.03f, FontStyle.Regular, Color.White, 0.17f, 0.05f);
     }
 
     public static void DrawReward(Graphics g, Size size, int scene, Plant plant, int plantCount, IReadOnlyList<int> garden)
@@ -198,6 +210,9 @@ static class BreakScene
     // Draws centred text, shrinking it until it fits the band between top and top + height.
     private static void Text(Graphics g, string text, Size size, float fontSize, FontStyle style, Color color, float top, float height)
     {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
         var area = new RectangleF(size.Width * 0.08f, size.Height * top, size.Width * 0.84f, size.Height * height);
         using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         using var brush = new SolidBrush(color);

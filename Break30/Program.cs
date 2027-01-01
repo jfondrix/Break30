@@ -35,14 +35,10 @@ class Program
         // Local time (HH:mm) from which automatic break reminders start again each day.
         // Set to "" or null to start from midnight.
         public string startRemindersAt { get; set; } = "06:00";
-        // One movement is shown per break. Breaks go through the groups in order.
-        public string[][] movements { get; set; } =
-        {
-            new[] { "Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back" },
-            new[] { "Stretch your chest against a wall", "Reach for the ceiling", "Hang from a bar, or reach up high" },
-            new[] { "Walk laps around the room", "Drink some water standing up", "March on the spot" },
-            new[] { "10 slow calf raises, then look far away", "5 slow squats, then look out of a window" },
-        };
+        // Each break suggests one exercise, and one light break to pick instead.
+        // Leave them out to get the built-in ones.
+        public ExerciseGroup[] exercises { get; set; }
+        public string[] lightBreaks { get; set; }
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -80,6 +76,14 @@ class Program
             string json = File.ReadAllText(path);
             settings = JsonSerializer.Deserialize<Settings>(json) ?? new Settings();
         }
+
+        if (settings.exercises == null || settings.lightBreaks == null)
+        {
+            using Stream builtIn = typeof(Program).Assembly.GetManifestResourceStream("settings.json");
+            Settings defaults = JsonSerializer.Deserialize<Settings>(builtIn);
+            settings.exercises ??= defaults.exercises;
+            settings.lightBreaks ??= defaults.lightBreaks;
+        }
     }
 
     static async Task ReminderLoop()
@@ -113,7 +117,7 @@ class Program
 
         try
         {
-            string movement = NextMovement();
+            (string target, Exercise exercise) = NextExercise();
             int scene = garden.nextScene;
             garden.nextScene = (scene + 1) % 1000;
             garden.lastSound = BreakSounds.PickOpener(random, garden.lastSound);
@@ -126,7 +130,9 @@ class Program
                 garden,
                 random.Next(),
                 scene,
-                movement,
+                target,
+                exercise,
+                PickLightBreak(),
                 TimeSpan.FromMinutes(settings.breakLengthMinutes),
                 settings.idleSecondsBeforeFullscreen,
                 settings.soundOn,
@@ -152,18 +158,27 @@ class Program
         }
     }
 
-    static string NextMovement()
+    // The exercise is null when settings.json has none: then every break is a light one.
+    static (string Target, Exercise Exercise) NextExercise()
     {
-        string[][] groups = (settings.movements ?? new string[0][])
-            .Where(g => g != null && g.Length > 0)
+        var groups = settings.exercises
+            .Where(g => g?.exercises != null)
+            .Select(g => (g.target, choices: g.exercises.Where(e => !string.IsNullOrWhiteSpace(e?.name)).ToArray()))
+            .Where(g => g.choices.Length > 0)
             .ToArray();
 
         if (groups.Length == 0)
-            return "Stand up and move";
+            return (null, null);
 
-        string[] group = groups[garden.nextMovement % groups.Length];
+        var (target, choices) = groups[garden.nextMovement % groups.Length];
         garden.nextMovement = (garden.nextMovement + 1) % groups.Length;
-        return group[random.Next(group.Length)];
+        return (target, choices[random.Next(choices.Length)]);
+    }
+
+    static Exercise PickLightBreak()
+    {
+        string[] choices = settings.lightBreaks.Where(b => !string.IsNullOrWhiteSpace(b)).ToArray();
+        return new Exercise { name = choices.Length > 0 ? choices[random.Next(choices.Length)] : "Stand up and look out of the window" };
     }
 
     static DateTime CurrentSlot(DateTime now) =>

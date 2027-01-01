@@ -6,10 +6,62 @@
   "stopRemindersAt": "18:30",
   "soundOn": true,
   "lockAfterBreak": false,
-  "movements": [
-    ["Stand tall, hands behind your head", "5 slow hip hinges", "Roll your shoulders back"],
-    ["Stretch your chest against a wall", "Reach for the ceiling", "Hang from a bar, or reach up high"],
-    ["Walk laps around the room", "Drink some water standing up", "March on the spot"],
-    ["10 slow calf raises, then look far away", "5 slow squats, then look out of a window"]
+  "exercises": [
+    {
+      "target": "Legs",
+      "exercises": [
+        { "name": "Squats", "amount": "2 rounds of 10", "how": "Sit back as if onto a chair, then stand up tall. Hold the desk if you like." },
+        { "name": "Step-back lunges", "amount": "2 rounds of 6 per leg", "how": "Step back, bend both knees a little, push back up. Keep a hand on the wall for balance." }
+      ]
+    },
+    {
+      "target": "Upper back",
+      "exercises": [
+        { "name": "Wall angels", "amount": "2 rounds of 8", "how": "Back against the wall, slide your arms slowly up and down it." },
+        { "name": "Shoulder blade squeezes", "amount": "2 rounds of 10", "how": "Arms out, elbows bent. Pull your shoulder blades together and hold for 3 seconds." }
+      ]
+    },
+    {
+      "target": "Heart and lungs",
+      "exercises": [
+        { "name": "Brisk marching", "amount": "4 times 30 seconds", "how": "Lift your knees and swing your arms. Walk slowly for 10 seconds in between." },
+        { "name": "Shadow boxing", "amount": "3 times 30 seconds", "how": "Light punches in the air, feet moving. Walk slowly for 15 seconds in between." }
+      ]
+    },
+    {
+      "target": "Chest and arms",
+      "exercises": [
+        { "name": "Wall push-ups", "amount": "2 rounds of 10", "how": "Hands on the wall, body straight. Stand further back to make it harder." },
+        { "name": "Slow wall push-ups", "amount": "2 rounds of 6", "how": "Take 3 seconds to lean in to the wall, then push back." }
+      ]
+    },
+    {
+      "target": "Hips",
+      "exercises": [
+        { "name": "Hip hinges", "amount": "2 rounds of 10", "how": "Soft knees, flat back. Push your hips back, then squeeze them forward to stand." },
+        { "name": "Side leg lifts", "amount": "2 rounds of 10 per leg", "how": "Hold the wall, stand tall and lift one leg slowly out to the side." }
+      ]
+    },
+    {
+      "target": "Core",
+      "exercises": [
+        { "name": "Standing knee to elbow", "amount": "2 rounds of 10 per side", "how": "Hands behind your head, bring one knee towards the opposite elbow." },
+        { "name": "Wall plank", "amount": "3 times 20 seconds", "how": "Lean on the wall on your forearms, body straight, belly tight. Keep breathing." }
+      ]
+    },
+    {
+      "target": "Calves and balance",
+      "exercises": [
+        { "name": "Calf raises", "amount": "2 rounds of 15", "how": "Up on your toes, pause, then slowly down. Keep a hand on the wall for balance." },
+        { "name": "One-leg stand", "amount": "2 times 20 seconds per leg", "how": "Stand close to the wall and look at one point far away." }
+      ]
+    }
+  ],
+  "lightBreaks": [
+    "Stand up and look out of the window",
+    "Walk slowly around the room",
+    "Drink some water standing up",
+    "Stand tall and breathe slowly",
+    "Roll your shoulders and reach up high"
   ]
 }
