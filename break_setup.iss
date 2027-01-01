@@ -1,5 +1,5 @@
 #define MyAppName "Break30"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "Visiko Srlu"
 #define MyAppURL "https://github.com/jfondrix/Break30"
 #define MyAppExeName "Break30.exe"
