@@ -12,6 +12,8 @@
   <None Update="settings.json">
     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
   </None>
+  <!-- Also built in, so an update can add defaults to settings files from older versions. -->
+  <EmbeddedResource Include="settings.json" LogicalName="settings.json" />
 </ItemGroup>
 
 </Project>

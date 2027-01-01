@@ -6,7 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-// One break: a card with a movement, a plant that grows while the user is away, then the plant they earned.
+// One break: a card with an exercise or a light break, a plant that grows while the user is away, then the plant they earned.
 class BreakForm : Form
 {
     private const int SkipDelaySeconds = 2;
@@ -27,7 +27,9 @@ class BreakForm : Form
     private readonly Garden garden;
     private readonly List<int> earlierPlants;
     private readonly Plant plant;
-    private readonly string movement;
+    private readonly string target;
+    private readonly Exercise exercise;
+    private readonly Exercise lightBreak;
     private readonly int scene;
     private readonly DateTime opened = DateTime.Now;
     private readonly TimeSpan breakLength;
@@ -36,10 +38,12 @@ class BreakForm : Form
     private readonly Func<TimeSpan> getIdleTime;
 
     private readonly Timer timer = new Timer { Interval = 50 };
+    private readonly MouseOnlyButton switchButton = new MouseOnlyButton();
     private readonly MouseOnlyButton skipButton = new MouseOnlyButton();
     private readonly List<Form> otherScreens = new List<Form>();
 
     private Phase phase = Phase.Card;
+    private bool light;
     private DateTime phaseStart;
     private bool returned;
     private Point restingMouse;
@@ -51,11 +55,14 @@ class BreakForm : Form
     // True when the break ran out and nobody touched the PC while the plant was showing.
     public bool EndedUnattended { get; private set; }
 
-    public BreakForm(Garden garden, int seed, int scene, string movement, TimeSpan breakLength, int idleSeconds, bool soundOn, Func<TimeSpan> getIdleTime)
+    public BreakForm(Garden garden, int seed, int scene, string target, Exercise exercise, Exercise lightBreak, TimeSpan breakLength, int idleSeconds, bool soundOn, Func<TimeSpan> getIdleTime)
     {
         this.garden = garden;
         this.scene = scene;
-        this.movement = movement;
+        this.target = target;
+        this.exercise = exercise;
+        this.lightBreak = lightBreak;
+        light = exercise == null;
         this.breakLength = breakLength;
         this.idleSeconds = idleSeconds;
         this.soundOn = soundOn;
@@ -73,21 +80,35 @@ class BreakForm : Form
         KeyPreview = true;
         DoubleBuffered = true;
 
-        skipButton.Text = "Skip";
-        skipButton.Visible = false;
-        skipButton.FlatStyle = FlatStyle.Flat;
-        skipButton.FlatAppearance.BorderColor = Color.FromArgb(150, 150, 150);
-        skipButton.ForeColor = Color.White;
-        skipButton.BackColor = BackColor;
-        skipButton.Font = new Font("Segoe UI", 14);
-        skipButton.Size = new Size(140, 48);
+        SetUpButton(switchButton, "Light break", 180);
+        switchButton.Click += (sender, e) => SwitchActivity();
+        SetUpButton(skipButton, "Skip", 140);
         skipButton.Click += (sender, e) => Close();
-        Controls.Add(skipButton);
 
-        // Last, because resizing the form places the button.
+        // Last, because resizing the form places the buttons.
         Bounds = Screen.PrimaryScreen.Bounds;
 
         timer.Tick += (sender, e) => Advance();
+    }
+
+    private void SetUpButton(Button button, string text, int width)
+    {
+        button.Text = text;
+        button.Visible = false;
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderColor = Color.FromArgb(150, 150, 150);
+        button.ForeColor = Color.White;
+        button.BackColor = BackColor;
+        button.Font = new Font("Segoe UI", 14);
+        button.Size = new Size(width, 48);
+        Controls.Add(button);
+    }
+
+    private void SwitchActivity()
+    {
+        light = !light;
+        switchButton.Text = light ? "Exercise" : "Light break";
+        ClearBackdrop();
     }
 
     protected override void OnShown(EventArgs e)
@@ -128,7 +149,10 @@ class BreakForm : Form
         {
             case Phase.Card:
                 if (elapsed.TotalSeconds >= SkipDelaySeconds)
+                {
                     skipButton.Visible = true;
+                    switchButton.Visible = exercise != null;
+                }
 
                 // Idle time from before the card appeared doesn't count: the card should be seen first.
                 if (elapsed.TotalSeconds >= idleSeconds && getIdleTime().TotalSeconds >= idleSeconds)
@@ -159,6 +183,7 @@ class BreakForm : Form
     {
         EnterPhase(Phase.Away);
         skipButton.Visible = false;
+        switchButton.Visible = false;
         Cursor.Hide();
         cursorHidden = true;
     }
@@ -178,6 +203,11 @@ class BreakForm : Form
         phase = next;
         phaseStart = DateTime.Now;
         GetCursorPos(out restingMouse);
+        ClearBackdrop();
+    }
+
+    private void ClearBackdrop()
+    {
         backdrop?.Dispose();
         backdrop = null;
         Invalidate();
@@ -212,10 +242,14 @@ class BreakForm : Form
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        backdrop?.Dispose();
-        backdrop = null;
-        skipButton.Location = new Point((ClientSize.Width - skipButton.Width) / 2, (int)(ClientSize.Height * 0.68));
-        Invalidate();
+        ClearBackdrop();
+
+        const int gap = 20;
+        int top = (int)(ClientSize.Height * 0.68);
+        int width = exercise == null ? skipButton.Width : switchButton.Width + gap + skipButton.Width;
+        int left = (ClientSize.Width - width) / 2;
+        switchButton.Location = new Point(left, top);
+        skipButton.Location = new Point(left + width - skipButton.Width, top);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -239,14 +273,15 @@ class BreakForm : Form
     {
         var bitmap = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
         using Graphics g = Graphics.FromImage(bitmap);
+        Exercise activity = light ? lightBreak : exercise;
 
         switch (phase)
         {
             case Phase.Card:
-                BreakScene.DrawCard(g, ClientSize, scene, movement, garden.SkippedToday(), earlierPlants);
+                BreakScene.DrawCard(g, ClientSize, scene, light ? "Light break" : target, activity, garden.SkippedToday(), earlierPlants);
                 break;
             case Phase.Away:
-                BreakScene.DrawAway(g, ClientSize, scene, phaseStart + breakLength, earlierPlants);
+                BreakScene.DrawAway(g, ClientSize, scene, activity, phaseStart + breakLength, earlierPlants);
                 break;
             case Phase.Reward:
                 BreakScene.DrawReward(g, ClientSize, scene, plant, garden.plants.Count, earlierPlants);
@@ -275,6 +310,7 @@ class BreakForm : Form
         {
             timer.Dispose();
             backdrop?.Dispose();
+            switchButton.Font.Dispose();
             skipButton.Font.Dispose();
             foreach (Form cover in otherScreens)
                 cover.Dispose();
